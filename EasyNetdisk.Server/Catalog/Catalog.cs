@@ -85,4 +85,31 @@ internal sealed partial class Catalog
     internal FilePage List(string? parentId, int offset, int limit) =>
         Page("FROM nodes WHERE user_id=$owner AND deleted IS NULL AND parent_id IS $parent",
             "is_dir DESC, name, id", offset, limit, ("$parent", DirectoryId(parentId)));
+
+    internal FilePage Search(string query, string? parentId, int offset, int limit)
+    {
+        query = query.Trim();
+        if (query.Length is < 1 or > 255 || query.Contains('\0'))
+            throw new ApiError(400, "搜索关键字应为 1 到 255 个字符");
+
+        const string from = """
+            FROM nodes WHERE user_id=$owner AND deleted IS NULL
+            AND instr(lower(name),lower($q)) > 0
+            """;
+        const string order = "is_dir DESC, name, id";
+        if (DirectoryId(parentId) is null) return Page(from, order, offset, limit, ("$q", query));
+
+        // Traverse folders only. A literal substring search treats % and _ as ordinary characters.
+        const string scope = """
+             AND parent_id IN (
+                WITH RECURSIVE folders(id) AS (
+                    SELECT $parent
+                    UNION
+                    SELECT n.id FROM nodes n JOIN folders f ON n.parent_id=f.id
+                    WHERE n.user_id=$owner AND n.is_dir=1 AND n.deleted IS NULL
+                ) SELECT id FROM folders
+            )
+            """;
+        return Page(from + scope, order, offset, limit, ("$q", query), ("$parent", parentId));
+    }
 }
