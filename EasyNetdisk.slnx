@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="EasyNetdisk.Core/EasyNetdisk.Core.csproj" />
+  <Project Path="EasyNetdisk.Client/EasyNetdisk.Client.csproj" Id="4f1677d4-51bc-495a-9e3c-32f484ea1b55" />
   <Project Path="EasyNetdisk.Server/EasyNetdisk.Server.csproj" />
 </Solution>

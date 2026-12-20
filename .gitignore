@@ -44,3 +44,10 @@ secrets/
 *.bak
 .DS_Store
 Thumbs.db
+/Release/
+/Debug/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.idsig
