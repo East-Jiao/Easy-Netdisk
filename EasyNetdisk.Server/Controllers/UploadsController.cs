@@ -54,7 +54,9 @@ public sealed class UploadsController(Store store, TransferQueue queue) : ApiCon
         }
         catch (OperationCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
         {
-            throw new ApiError(409, "Part was stopped. Query the committed offset.");
+            // Discard the incomplete request. The client resumes from GET /api/uploads/{id}.
+            HttpContext.Abort();
+            throw;
         }
         catch (FileNotFoundException) { throw new ApiError(404, "Staged upload no longer exists."); }
     }

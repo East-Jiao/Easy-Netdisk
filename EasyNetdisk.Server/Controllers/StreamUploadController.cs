@@ -32,7 +32,9 @@ public sealed class StreamUploadController(Store store, TransferQueue queue) : A
         }
         catch (OperationCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
         {
-            throw new ApiError(409, "Upload was stopped.");
+            // A canceled body read cannot safely be drained or reused by Kestrel.
+            HttpContext.Abort();
+            throw;
         }
         finally
         {
