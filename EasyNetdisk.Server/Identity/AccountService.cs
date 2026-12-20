@@ -114,12 +114,13 @@ public sealed class AccountService(Store store, IPasswordHasher<string> hasher)
     private static SessionInfo IssueToken(SqliteTransaction tx, string id, string name)
     {
         var raw = DiskIdentity.GenerateToken();
-        using var insert = tx.Connection!.Cmd("""
+        var db = tx.Connection ?? throw new InvalidOperationException("Session transaction is closed");
+        using var insert = db.Cmd("""
             INSERT INTO tokens(hash, user_id, created) VALUES ($hash, $id, $now)
             """, ("$hash", DiskIdentity.Digest(raw)), ("$id", id), ("$now", Now()));
         insert.Transaction = tx;
         insert.ExecuteNonQuery();
-        using var trim = tx.Connection.Cmd("""
+        using var trim = db.Cmd("""
             DELETE FROM tokens WHERE hash IN (
                 SELECT hash FROM tokens WHERE user_id = $id ORDER BY rowid DESC LIMIT -1 OFFSET 20
             )
