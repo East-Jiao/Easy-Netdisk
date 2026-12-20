@@ -7,9 +7,9 @@ public sealed record BatchResult(string[] Ids);
 
 internal sealed partial class Catalog
 {
-    internal BatchResult Batch(FileBatch input)
+    internal BatchResult Batch(FileBatch input, Store store)
     {
-        if (input.Action is not ("move" or "delete" or "restore" or "purge"))
+        if (input.Action is not ("move" or "copy" or "delete" or "restore" or "purge"))
             throw new ApiError(400, "批量操作类型不支持");
         if (input.Ids is not { Length: >= 1 and <= 100 } ids ||
             ids.Any(id => string.IsNullOrWhiteSpace(id) || id.Length > 128) ||
@@ -18,8 +18,9 @@ internal sealed partial class Catalog
 
         var trash = input.Action is "restore" or "purge";
         var entries = ids.Select(id => Get(id, trash)).ToArray();
-        var destination = input.Action == "move" ? DirectoryId(input.ParentId) : null;
+        var destination = input.Action is "move" or "copy" ? DirectoryId(input.ParentId) : null;
         if (!trash) CheckSelection(ids, destination);
+        if (input.Action == "copy") return Copy(ids, destination, store);
 
         foreach (var entry in entries)
         {
@@ -32,6 +33,40 @@ internal sealed partial class Catalog
             }
         }
         return new(ids);
+    }
+
+    private BatchResult Copy(string[] ids, string? destination, Store store)
+    {
+        // Cloning metadata reuses immutable blobs, but every new reference consumes quota.
+        // Bound the amount of metadata materialized by a single writer on a small server.
+        const int maxNodes = 5000;
+        using var cmd = Query($"""
+            WITH RECURSIVE tree(id) AS (
+                SELECT value FROM json_each($ids)
+                UNION
+                SELECT n.id FROM nodes n JOIN tree t ON n.parent_id=t.id
+                WHERE n.user_id=$owner AND n.deleted IS NULL
+                LIMIT $bound
+            )
+            SELECT {Columns} FROM nodes WHERE user_id=$owner AND id IN (SELECT id FROM tree)
+            """, ("$ids", JsonSerializer.Serialize(ids)), ("$bound", maxNodes + 1));
+        List<FileEntry> tree = [];
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read()) tree.Add(Entry(reader));
+        }
+        if (tree.Count > maxNodes) throw new ApiError(413, "单次复制最多包含 5000 个文件和文件夹");
+        if (tree.Sum(entry => entry.Size) > Storage(store).AvailableBytes)
+            throw new ApiError(507, "存储空间不足");
+
+        var copies = tree.ToDictionary(entry => entry.Id, _ => Guid.NewGuid().ToString("N"));
+        foreach (var entry in tree)
+        {
+            var parent = entry.ParentId is not null && copies.TryGetValue(entry.ParentId, out var mapped)
+                ? mapped : destination;
+            Insert(entry with { Id = copies[entry.Id], ParentId = parent, Created = now, Updated = now });
+        }
+        return new(ids.Select(id => copies[id]).ToArray());
     }
 
     // Walk upwards instead of scanning arbitrarily large subtrees. The destination itself

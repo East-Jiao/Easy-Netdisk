@@ -15,7 +15,7 @@ public sealed class CatalogController(Store store) : ApiController
     public StorageSummary Storage() => Read(c => c.Storage(store));
 
     [HttpPost("files/batch")]
-    public BatchResult Batch(FileBatch batch) => Write(c => c.Batch(batch));
+    public BatchResult Batch(FileBatch batch) => Write(c => c.Batch(batch, store));
 
     [HttpDelete("files/{id}")]
     public IActionResult Delete(string id)
