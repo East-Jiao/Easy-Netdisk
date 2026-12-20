@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EasyNetdisk.Server;
 
+public sealed record NewFolderRequest(string Name, string? ParentId = null);
+
 [Route("api")]
 public sealed class CatalogController(Store store) : ApiController
 {
@@ -16,4 +18,11 @@ public sealed class CatalogController(Store store) : ApiController
 
     [HttpGet("files/{id}")]
     public FileEntry Get(string id) => Read(c => c.Get(id));
+
+    [HttpPost("folders")]
+    public ActionResult<FileEntry> NewFolder(NewFolderRequest request)
+    {
+        var folder = Write(c => c.NewFolder(request.ParentId, request.Name));
+        return CreatedAtAction(nameof(Get), new { id = folder.Id }, folder);
+    }
 }
