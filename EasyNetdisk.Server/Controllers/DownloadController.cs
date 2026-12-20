@@ -68,7 +68,8 @@ public sealed partial class DownloadController(Store store, TransferQueue queue)
         var disposition = new ContentDispositionHeaderValue(preview ? "inline" : "attachment");
         disposition.SetHttpFileName(item.Name);
         h.ContentDisposition = disposition.ToString();
-        Response.ContentType = "application/octet-stream";
+        Response.ContentType = preview ? await DetectImage(file, lease.Token) : "application/octet-stream";
+        if (preview) h.ContentSecurityPolicy = "default-src 'none'; sandbox";
         Response.ContentLength = end - start + 1;
         if (HttpMethods.IsHead(Request.Method)) { lease.Complete(); return; }
         file.Position = start;

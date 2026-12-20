@@ -5,6 +5,23 @@ namespace EasyNetdisk.Server;
 
 public sealed partial class DownloadController
 {
+    [HttpGet("preview"), HttpHead("preview")]
+    public Task Preview(string id, string? transferId) => Send(id, transferId, true);
+
+    // Only send selected binary image types inline. Never render SVG or arbitrary client MIME types.
+    private static async Task<string> DetectImage(Stream stream, CancellationToken ct)
+    {
+        byte[] header = new byte[12];
+        var count = await stream.ReadAtLeastAsync(header, header.Length, false, ct);
+        var data = header.AsSpan(0, count);
+        if (data.StartsWith(new byte[] {137, 80, 78, 71, 13, 10, 26, 10})) return "image/png";
+        if (data.StartsWith(new byte[] {255, 216, 255})) return "image/jpeg";
+        if (data.StartsWith("GIF87a"u8) || data.StartsWith("GIF89a"u8)) return "image/gif";
+        if (count == 12 && data.StartsWith("RIFF"u8) && data[8..].SequenceEqual("WEBP"u8))
+            return "image/webp";
+        throw new ApiError(415, "只支持 PNG、JPEG、GIF 和 WebP 预览");
+    }
+
     [HttpPost("verify")]
     public async Task<IActionResult> Verify(string id, string? transferId)
     {
