@@ -12,6 +12,8 @@ public class Program
         builder.Services.AddControllers();
         builder.Services.AddOpenApi();
         builder.Services.AddSingleton<Store>();
+        builder.Services.AddDiskIdentity();
+        builder.Services.AddSingleton<TransferQueue>();
         builder.Services.AddAuthorization(options =>
             options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
@@ -60,6 +62,8 @@ public class Program
             }
         });
         app.UseRouting();
+        app.UseRateLimiter();
+        app.UseAuthentication();
         app.UseAuthorization();
         if (app.Environment.IsDevelopment()) app.MapOpenApi().AllowAnonymous();
         app.MapGet("/api/health", (Store store) =>
