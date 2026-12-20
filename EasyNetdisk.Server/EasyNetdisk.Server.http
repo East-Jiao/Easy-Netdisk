@@ -1,0 +1,6 @@
+@EasyNetdisk.Server_HostAddress = http://localhost:5239
+
+GET {{EasyNetdisk.Server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
