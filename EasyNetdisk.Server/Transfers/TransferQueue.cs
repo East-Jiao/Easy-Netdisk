@@ -90,6 +90,15 @@ public sealed class TransferQueue(IConfiguration config)
         lock (_gate) return _entries.TryGetValue((userId, id), out var entry) && !entry.Released;
     }
 
+    internal void WhenIdle(string userId, string id, Action action)
+    {
+        lock (_gate)
+        {
+            if (IsActive(userId, id)) return;
+            action();
+        }
+    }
+
     public IReadOnlyList<TransferInfo> List(string userId)
     {
         lock (_gate)
