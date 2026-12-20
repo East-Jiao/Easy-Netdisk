@@ -1,6 +1,8 @@
-@EasyNetdisk.Server_HostAddress = http://localhost:5239
+@base = https://localhost:7121
 
-GET {{EasyNetdisk.Server_HostAddress}}/weatherforecast/
+GET {{base}}/api/health
 Accept: application/json
 
 ###
+
+GET {{base}}/openapi/v1.json
