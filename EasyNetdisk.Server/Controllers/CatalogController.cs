@@ -6,6 +6,7 @@ public sealed record NewFolderRequest(string Name, string? ParentId = null);
 public sealed record RenameRequest(string Name);
 
 [Route("api")]
+[RequestSizeLimit(32 * 1024)]
 public sealed class CatalogController(Store store) : ApiController
 {
     private T Read<T>(Func<Catalog, T> work) => Catalog.Run(store, UserId, false, work);
