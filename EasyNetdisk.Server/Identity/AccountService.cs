@@ -68,6 +68,49 @@ public sealed class AccountService(Store store, IPasswordHasher<string> hasher)
         return session;
     }
 
+    public void Logout(string id, string? tokenHash)
+    {
+        using var db = store.Open();
+        using var tx = db.BeginTransaction();
+        Revoke(tx, id, tokenHash);
+        tx.Commit();
+    }
+
+    public void ChangePassword(string id, string? currentPassword, string? newPassword)
+    {
+        var current = ValidatePassword(currentPassword);
+        var next = ValidatePassword(newPassword);
+        if (current == next)
+            throw new ApiError(400, "新密码须与当前密码不同");
+
+        using var db = store.Open();
+        using var read = db.Cmd("SELECT password FROM users WHERE id = $id", ("$id", id));
+        var oldHash = read.ExecuteScalar() as string;
+        if (oldHash == null ||
+            hasher.VerifyHashedPassword(id, oldHash, current) == PasswordVerificationResult.Failed)
+            throw new ApiError(403, "当前密码错误");
+
+        var newHash = hasher.HashPassword(id, next);
+        using var tx = db.BeginTransaction();
+        using var update = db.Cmd("""
+            UPDATE users SET password = $new WHERE id = $id AND password = $old
+            """, ("$new", newHash), ("$id", id), ("$old", oldHash));
+        update.Transaction = tx;
+        if (update.ExecuteNonQuery() == 0)
+            throw new ApiError(409, "凭据已更新，请重新登录");
+        Revoke(tx, id, null);
+        tx.Commit();
+    }
+
+    private static void Revoke(SqliteTransaction tx, string id, string? tokenHash)
+    {
+        using var delete = tx.Connection!.Cmd("""
+            DELETE FROM tokens WHERE user_id = $id AND ($hash IS NULL OR hash = $hash)
+            """, ("$id", id), ("$hash", tokenHash));
+        delete.Transaction = tx;
+        delete.ExecuteNonQuery();
+    }
+
     private static SessionInfo IssueToken(SqliteTransaction tx, string id, string name)
     {
         var raw = DiskIdentity.GenerateToken();
