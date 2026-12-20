@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EasyNetdisk.Server;
 
 public sealed record NewFolderRequest(string Name, string? ParentId = null);
+public sealed record RenameRequest(string Name);
 
 [Route("api")]
 public sealed class CatalogController(Store store) : ApiController
@@ -18,6 +19,10 @@ public sealed class CatalogController(Store store) : ApiController
 
     [HttpGet("files/{id}")]
     public FileEntry Get(string id) => Read(c => c.Get(id));
+
+    [HttpPatch("files/{id}")]
+    public FileEntry Rename(string id, RenameRequest request)
+        => Write(c => c.Rename(id, request.Name));
 
     [HttpPost("folders")]
     public ActionResult<FileEntry> NewFolder(NewFolderRequest request)

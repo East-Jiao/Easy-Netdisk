@@ -2,6 +2,16 @@ namespace EasyNetdisk.Server;
 
 internal sealed partial class Catalog
 {
+    internal FileEntry Rename(string id, string? name)
+    {
+        using var cmd = Query("""
+            UPDATE nodes SET name=$name, updated=$now
+            WHERE user_id=$owner AND id=$id AND deleted IS NULL
+            """, ("$name", Store.ValidName(name)), ("$now", now), ("$id", id));
+        if (cmd.ExecuteNonQuery() != 1) throw new ApiError(404, "文件或文件夹不存在");
+        return Get(id);
+    }
+
     internal FileEntry NewFolder(string? parentId, string? name)
     {
         var entry = new FileEntry(Guid.NewGuid().ToString("N"), DirectoryId(parentId),
