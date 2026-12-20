@@ -14,6 +14,7 @@ public class Program
         builder.Services.AddSingleton<Store>();
         builder.Services.AddDiskIdentity();
         builder.Services.AddSingleton<TransferQueue>();
+        builder.Services.AddHostedService<StorageCleanup>();
         builder.Services.AddAuthorization(options =>
             options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
@@ -54,7 +55,7 @@ public class Program
                     OperationCanceledException => (409, "传输已停止"),
                     _ => (500, "服务器异常")
                 };
-                if (status >= 500)
+                if (status >= 500 && ex is not ApiError)
                     app.Logger.LogError(ex, "Request failed. Trace {Trace}", ctx.TraceIdentifier);
                 ctx.Response.Clear();
                 ctx.Response.StatusCode = status;
