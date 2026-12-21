@@ -242,7 +242,7 @@ public sealed partial class TransferEngine : IAsyncDisposable
         lock (_gate)
         {
             var elapsed = Stopwatch.GetElapsedTime(job.Sample).TotalSeconds;
-            if (elapsed < 0.15 && offset != job.Item.Size) return;
+            if (elapsed < 0.15 && job.Item.Offset != 0 && offset != job.Item.Size) return;
             var speed = elapsed > 0 ? Math.Max(0, offset - job.LastOffset) / elapsed : 0;
             job.Item = job.Item with { Offset = offset, BytesPerSecond = speed };
             job.Sample = Stopwatch.GetTimestamp();
