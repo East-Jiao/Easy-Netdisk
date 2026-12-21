@@ -1,0 +1,69 @@
+# EasyNetdisk 双端学习路径
+
+每天一小时，前 10 分钟回忆昨天的代码，接着 35 分钟动手改一个行为，最后 15 分钟制造一次失败、用断点解释原因并写下结论。每周留一天复习。能关掉源码独立复现本节的练习，再勾选对应项目。按已有 C# 基础估计需要 10 到 14 周。
+
+- [ ] 第 1 周 · 看懂解决方案
+  - [ ] `EasyNetdisk.slnx`
+    - [ ] 在 Visual Studio 里把 Client 设为启动项目，分别选择 Windows 和 Android，找到生成输出与调试日志。
+    - [ ] 理解项目引用。说明 Core 如何在没有 MAUI 的测试进程里运行。
+  - [ ] `EasyNetdisk.Client/EasyNetdisk.Client.csproj`
+    - [ ] 找出目标框架、运行时标识、最低系统版本、资源生成操作和 NuGet 引用。
+    - [ ] 把版本号临时改为 0.3.1，验证版本属性，再撤销练习改动。
+  - [ ] `EasyNetdisk.Core/Models.cs`
+    - [ ] 手写 record、可空引用、枚举、属性、集合表达式和 with 复制。解释为什么文件夹的 Hash 允许为空。
+- [ ] 第 2 周 · 让界面出现
+  - [ ] `EasyNetdisk.Client/MauiProgram.cs` → `App.xaml.cs`
+    - [ ] 跟踪程序入口、服务注册、CreateWindow、OnAppearing 和 Destroying 的顺序。
+    - [ ] 区分 MAUI 逻辑控件、Handler 和原生控件。
+  - [ ] `App.xaml` → `MainPage.xaml` → `Ui.cs`
+    - [ ] 用 Grid 的 Auto、固定值、星号宽度，独立排出搜索框、图标和上传按钮。
+    - [ ] 用 Border、圆角、渐变、Shadow 与样式实现一张卡片，调大系统字体检查截断。
+    - [ ] 理解 partial class、扩展方法、委托与闭包。给按钮增加防重复点击和失败恢复。
+  - [ ] `Resources/Images/` 与 `Resources/AppIcon/`
+    - [ ] 添加一个原创 SVG，解释 MAUI 如何生成各密度 PNG，并验证图标在两端都能加载。
+- [ ] 第 3 周 · 会话和界面状态
+  - [ ] `MainPage.xaml.cs`
+    - [ ] 画出启动、自动登录、手动登录、退出的状态图。自己写密码显隐与回车提交。
+    - [ ] 区分 await、后台任务与 UI 线程。用 try/finally 恢复按钮，用 CancellationToken 限制等待时间。
+    - [ ] 用 SecureStorage 只存令牌，模拟令牌失效、离线和安全存储不可用。
+    - [ ] 缩放窗口，解释侧栏、底栏和双栏如何切换。把一个只读字段改成 Binding 练习 INotifyPropertyChanged。
+- [ ] 第 4 周 · 客户端访问服务器
+  - [ ] `EasyNetdisk.Core/DiskClient.cs`
+    - [ ] 拆解 HTTPS 请求的地址、方法、Bearer 请求头、JSON 与状态码。解释为何拒绝自动重定向。
+    - [ ] 写一个带超时的用户信息请求，分别处理 401、网络断开和非 JSON 响应。
+    - [ ] 理解 HttpClient 生命周期、using、ConfigureAwait 和 System.Text.Json 源生成。
+  - [ ] `EasyNetdisk.Core/Catalog.cs`
+    - [ ] 对照 [接口手册](../Docs/API.md) 编写新建目录、搜索、删除和恢复请求，测试中文与特殊符号。
+- [ ] 第 5 周 · 目录管理
+  - [ ] `EasyNetdisk.Client/Explorer.cs`
+    - [ ] 手写 Pane，保存父级路径、搜索词、偏移量、排序和选中集合。
+    - [ ] 练习 LINQ 和 HashSet，全选本页后取消一项，批量复制到另一栏。
+    - [ ] 人为让第一次请求晚于第二次返回，用 Generation 防止旧结果覆盖新目录。
+    - [ ] 一栏删除另一栏正在浏览的目录，验证后者能回到根目录。
+- [ ] 第 6 到 7 周 · 大文件传输
+  - [ ] `EasyNetdisk.Core/TransferProtocol.cs`
+    - [ ] 用 FileStream 和固定大小缓冲区复制文件，测量内存。区分文件总长、偏移量、当前块大小。
+    - [ ] 读懂分片上传、秒传、Range、206、Content-Range 和 ETag。验证服务器忽略 Range 时不会错误追加。
+  - [ ] `TransferFiles.cs` → `TransferEngine.cs`
+    - [ ] 画出排队、哈希、传输、校验、暂停、完成和失败的状态图。
+    - [ ] 解释锁、并发上限和取消令牌。演示为什么取消请求发出后仍需等待文件句柄释放。
+    - [ ] 自己实现临时文件、SHA-256 校验、同名防覆盖和任务记录持久化。
+  - [ ] `EasyNetdisk.Client/Transfers.cs`
+    - [ ] 在主线程合并高频进度通知。传输中退出，再启动后继续，逐字节比对文件。
+- [ ] 第 8 到 9 周 · 平台功能
+  - [ ] `Platforms/Windows/Desktop.cs`
+    - [ ] 跟踪文件拖入事件、窗口句柄、托盘消息和资源释放，检查恢复窗口后任务还在。
+  - [ ] `Platforms/Android/`
+    - [ ] `MainActivity.cs` 中对比冷启动与 OnNewIntent。
+    - [ ] `AndroidFiles.cs` 中解释 content URI、临时授权和缓存副本，测试多选与异常文件名。
+    - [ ] `Export.cs` 中通过 MediaStore 保存下载文件，验证失败时清理未完成记录。
+  - [ ] `Nearby.cs`
+    - [ ] 画出发送端监听、随机链接、二维码、接收端请求与超时关闭的过程。解释为什么只在可信网络使用。
+- [ ] 第 10 周起 · 独立交付
+  - [ ] `tests/ClientSmoke/Program.cs` 与 `Platforms/Windows/UiSmoke.cs`
+    - [ ] 在隔离服务上跑测试，加入一个回归用例，先让它失败再修复。
+  - [ ] `packaging/`
+    - [ ] 分清 Debug、Release、自包含发布、安装程序与签名。使用测试密钥练习签名，妥善备份正式密钥。
+  - [ ] 毕业练习
+    - [ ] 独立实现一个可持久化的收藏夹，处理文件被删除、重命名和账号切换。
+    - [ ] 写验收清单，在 Windows 与手机上验证冷启动、弱网、后台恢复和升级，独立提交分支并复盘。

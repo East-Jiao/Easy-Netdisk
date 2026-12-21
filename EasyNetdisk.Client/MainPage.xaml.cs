@@ -270,4 +270,3 @@ public partial class MainPage : ContentPage
         return base.OnBackButtonPressed();
     }
 }
-
