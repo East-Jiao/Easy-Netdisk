@@ -161,7 +161,7 @@ public static partial class AndroidFiles
     {
         try
         {
-            using var row = resolver.Query(uri, [OpenableColumns.DisplayName], null, null, null);
+            using var row = resolver.Query(uri, [IOpenableColumns.DisplayName], null, null, null);
             if (row?.MoveToFirst() == true && row.GetString(0) is { } name)
                 return SafeName(name);
         }
