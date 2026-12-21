@@ -1,11 +1,23 @@
-﻿<Application xmlns:local="clr-namespace:EasyNetdisk.Client"
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="EasyNetdisk.Client.App">
-    <Application.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
-                <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Application.Resources>
+  <Application.Resources>
+    <Style TargetType="Label">
+      <Setter Property="TextColor" Value="#18365C" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style TargetType="Entry">
+      <Setter Property="TextColor" Value="#18365C"/>
+      <Setter Property="PlaceholderColor" Value="#8095B2"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="BackgroundColor" Value="Transparent"/>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="CornerRadius" Value="13"/>
+      <Setter Property="TextColor" Value="White"/>
+      <Setter Property="BackgroundColor" Value="#417CFA"/>
+      <Setter Property="Padding" Value="16,7"/>
+    </Style>
+  </Application.Resources>
 </Application>
